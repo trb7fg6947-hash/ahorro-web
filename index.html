@@ -31,6 +31,22 @@ button{background:#1e293b;color:#fff;flex:1}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);background:#131d31}
 .billete{position:fixed;top:-60px;font-size:34px;pointer-events:none;animation:caer 1.4s ease-in forwards}
 @keyframes caer{to{transform:translateY(110vh) rotate(200deg)}}
+main>*,#panel>*{animation:subir .45s both}
+main>:nth-child(2){animation-delay:.08s}
+main>:nth-child(3){animation-delay:.16s}
+main>:nth-child(4){animation-delay:.24s}
+main>:nth-child(5){animation-delay:.32s}
+@keyframes subir{from{opacity:0;transform:translateY(24px)}}
+button,.caja{transition:transform .15s}
+button:active,.caja[onclick]:active{transform:scale(.95)}
+.tarjeta{position:relative;overflow:hidden}
+.tarjeta::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-90px;background:#fff2;transform:skewX(-20deg);animation:brillo 3.5s infinite}
+@keyframes brillo{60%,100%{left:120%}}
+.barra i{animation:llenar .9s ease-out}
+@keyframes llenar{from{width:0}}
+.anillo{animation:girar .7s ease-out both!important}
+@keyframes girar{from{opacity:0;transform:scale(.6) rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){*,*::after{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -41,4 +57,121 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 10p
   <button onclick="ir('historial')">📋 Historial</button>
 </nav>
 <script>
-let d =
+let d = {metas:[], historial:[]};
+try { d = JSON.parse(localStorage.getItem('miAhorro')) || d; } catch(e) {}
+let vista = 'inicio';
+const app = document.getElementById('app');
+const gs = n => 'Gs. ' + n.toLocaleString('es-PY');
+const limpio = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+
+function guardar() {
+  try { localStorage.setItem('miAhorro', JSON.stringify(d)); }
+  catch(e) { alert('No se pudo guardar en este navegador'); }
+}
+
+function ir(v) {
+  vista = v;
+  if (v === 'nueva') {
+    app.innerHTML = `<h2>Nueva meta</h2><div class="caja">
+      <input id="nombre" placeholder="¿Para qué ahorrás?" maxlength="40">
+      <input id="objetivo" type="number" inputmode="numeric" placeholder="Monto objetivo (Gs.)">
+      <button class="ancho verde" onclick="crear()">Crear meta</button></div>`;
+    return;
+  }
+  if (v === 'historial') {
+    app.innerHTML = '<h2>Historial</h2>' + (d.historial.map(x =>
+      `<div class="caja fila"><span>${limpio(x.meta)}<br><span class="gris">${x.fecha}</span></span>
+       <b>${x.monto > 0 ? '+' : '−'} ${gs(Math.abs(x.monto))}</b></div>`).join('')
+      || '<p class="gris">Todavía no hay movimientos.</p>');
+    return;
+  }
+  const total = d.metas.reduce((s, m) => s + m.saldo, 0);
+  app.innerHTML = `<div class="tarjeta">
+      <div class="fila"><b class="oro">MI AHORRO</b><span class="chip"></span></div>
+      <div><span class="gris">Total ahorrado</span><div id="saldo">${gs(total)}</div></div></div>` +
+    (d.metas.map((m, i) => `<div class="caja" onclick="abrir(${i})" style="cursor:pointer">
+      <div class="fila"><b>${limpio(m.nombre)}</b><span class="oro">${pct(m)}% ›</span></div>
+      <div class="barra"><i style="width:${pct(m)}%"></i></div>
+      <p class="gris">${gs(m.saldo)} de ${gs(m.objetivo)}</p></div>`).join('')
+    || '<p class="gris">Tocá “➕ Meta” para empezar.</p>');
+  contar(document.getElementById('saldo'), total, gs);
+}
+
+const pct = m => Math.min(100, Math.floor(m.saldo * 100 / m.objetivo));
+
+function abrir(i) {
+  const m = d.metas[i], p = pct(m);
+  app.innerHTML = `<h2>${limpio(m.nombre)}</h2>
+    <div class="anillo" style="background:conic-gradient(#d4af37 ${p}%,#26344f 0)"><b>${p}%</b></div>
+    <p class="gris">${gs(m.saldo)} de ${gs(m.objetivo)}</p>
+    <div class="fila"><button class="verde" onclick="pedir(${i},1)">💰 Ahorrar</button>
+    <button class="rojo" onclick="pedir(${i},-1)">💸 Retirar</button></div>
+    <div id="panel"></div>
+    <button class="ancho" onclick="borrar(${i})">🗑️ Borrar meta</button>`;
+  const anillo = app.querySelector('.anillo');
+  contar(anillo.firstElementChild, p, n => {
+    anillo.style.background = `conic-gradient(#d4af37 ${n}%,#26344f 0)`;
+    return n + '%';
+  });
+}
+
+function contar(el, fin, formato) {
+  const t0 = performance.now();
+  (function paso(t) {
+    const k = Math.max(0, Math.min(1, (t - t0) / 900));
+    el.textContent = formato(Math.round(fin * k));
+    if (k < 1) requestAnimationFrame(paso);
+  })(t0);
+}
+
+function pedir(i, signo) {
+  document.getElementById('panel').innerHTML = `<div class="caja">
+    <input id="monto" inputmode="numeric" placeholder="¿Cuánto querés ${signo > 0 ? 'ahorrar' : 'retirar'}? (Gs.)">
+    <button class="ancho ${signo > 0 ? 'verde' : 'rojo'}" onclick="mover(${i},${signo})">Confirmar</button></div>`;
+  document.getElementById('monto').focus();
+}
+
+function crear() {
+  const nombre = document.getElementById('nombre').value.trim();
+  const objetivo = Math.round(Number(document.getElementById('objetivo').value));
+  if (!nombre || !(objetivo > 0)) return alert('Completá el nombre y un monto mayor a cero');
+  d.metas.push({nombre, objetivo, saldo:0});
+  guardar(); ir('inicio');
+}
+
+function mover(i, signo) {
+  const m = d.metas[i];
+  const n = Number(document.getElementById('monto').value.replace(/[.\s]/g, ''));
+  if (!Number.isInteger(n) || n <= 0) return alert('Escribí un monto válido');
+  if (signo < 0 && n > m.saldo) return alert('No tenés tanto en esta meta');
+  m.saldo += n * signo;
+  d.historial.unshift({meta:m.nombre, monto:n * signo, fecha:new Date().toLocaleDateString('es-PY')});
+  guardar(); abrir(i);
+  lluvia(signo);
+}
+
+function borrar(i) {
+  if (!confirm('¿Borrar esta meta?')) return;
+  d.metas.splice(i, 1);
+  guardar(); ir('inicio');
+}
+
+function lluvia(signo) {
+  for (let i = 0; i < 15; i++) {
+    const b = document.createElement('span');
+    b.className = 'billete';
+    b.textContent = signo > 0 ? '💵' : '💸';
+    if (signo < 0) b.style.animationDirection = 'reverse';
+    b.style.animationFillMode = 'both';
+    b.style.left = Math.random() * 90 + '%';
+    b.style.animationDelay = Math.random() * .5 + 's';
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 2200);
+  }
+}
+
+ir(vista);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
