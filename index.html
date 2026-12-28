@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi Ahorro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mi Ahorro</title>
+<style>
+*{box-sizing:border-box;font-family:-apple-system,system-ui,sans-serif}
+body{margin:0;background:#0b1220;color:#f1f5f9;padding:calc(env(safe-area-inset-top) + 16px) 16px 110px;text-align:center}
+main{max-width:460px;margin:auto;animation:aparecer .3s}
+@keyframes aparecer{from{opacity:0}}
+.tarjeta{aspect-ratio:1.7;border-radius:22px;border:1.5px solid #d4af37;background:linear-gradient(135deg,#022c22,#0f766e);padding:22px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;box-shadow:0 12px 30px #0008}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.oro{color:#f5d67b}
+.chip{width:50px;height:36px;border-radius:8px;background:#d4af37}
+#saldo{font-size:28px;font-weight:800}
+.caja{background:#131d31;border-radius:16px;padding:14px;margin:10px 0}
+.barra{height:10px;background:#26344f;border-radius:9px;margin:10px 0;overflow:hidden}
+.barra i{display:block;height:100%;background:#d4af37}
+.gris{color:#94a3b8;font-size:14px}
+input,button{font-size:17px;border:0;border-radius:12px;padding:13px}
+input{width:100%;margin:5px 0}
+button{background:#1e293b;color:#fff;flex:1}
+.ancho{width:100%;margin:6px 0}
+.verde{background:#059669}.rojo{background:#be123c}
+.anillo{width:220px;height:220px;border-radius:50%;margin:16px auto;display:grid;place-items:center}
+.anillo b{width:180px;height:180px;border-radius:50%;background:#0b1220;display:grid;place-items:center;font-size:38px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);background:#131d31}
+.billete{position:fixed;top:-60px;font-size:34px;pointer-events:none;animation:caer 1.4s ease-in forwards}
+@keyframes caer{to{transform:translateY(110vh) rotate(200deg)}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav>
+  <button onclick="ir('inicio')">🏠 Inicio</button>
+  <button onclick="ir('nueva')">➕ Meta</button>
+  <button onclick="ir('historial')">📋 Historial</button>
+</nav>
+<script>
+let d =
